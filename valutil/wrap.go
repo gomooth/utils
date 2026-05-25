@@ -15,6 +15,8 @@ func Val[T any](p *T) T {
 }
 
 // SlicePtr 将值切片转换为指针切片
+// 注意：返回的指针指向原切片的底层数组，修改指针指向的值会影响原切片。
+// 如需独立副本，请在修改前复制原切片。
 func SlicePtr[T any](s []T) []*T {
 	if s == nil {
 		return nil

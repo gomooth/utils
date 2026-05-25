@@ -1,6 +1,7 @@
 package valutil
 
 import (
+	"math"
 	"strconv"
 	"strings"
 )
@@ -32,12 +33,14 @@ func BoolWith[T any](value T, defaulted bool) bool {
 //	"" -> false
 //	"0.0···001 ... 1 ... ∞" -> true
 //	"-∞ ... -1 ... -0.1 ... 0" -> false
+//	"NaN, Inf" -> ERROR
 //	"other word" -> ERROR
 //
 // 如果传入值是 数字，大于零返回 true，否则返回 false
 //
 //	0.0···001 ... 1 ... ∞ -> true
 //	-∞ ... -1 ... -0.1 ... 0 -> false
+//	NaN, Inf -> ERROR
 //
 // 如果传入值是其他类型，则返回 ERROR
 func MustBool[T any](value T) (bool, error) {
@@ -46,30 +49,19 @@ func MustBool[T any](value T) (bool, error) {
 		return v, nil
 	case string:
 		return str2bool(v)
-	case int:
-		return num2bool(v)
-	case int8:
-		return num2bool(v)
-	case int16:
-		return num2bool(v)
-	case int32:
-		return num2bool(v)
-	case int64:
-		return num2bool(v)
-	case uint:
-		return num2bool(v)
-	case uint8:
-		return num2bool(v)
-	case uint16:
-		return num2bool(v)
-	case uint32:
-		return num2bool(v)
-	case uint64:
-		return num2bool(v)
+	case int, int8, int16, int32, int64,
+		uint, uint8, uint16, uint32, uint64, uintptr:
+		return num2bool(v), nil
 	case float32:
-		return num2bool(v)
+		if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
+			return false, ErrInvalidBoolString
+		}
+		return v > 0, nil
 	case float64:
-		return num2bool(v)
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return false, ErrInvalidBoolString
+		}
+		return v > 0, nil
 	default:
 		return false, ErrUnsupportedType
 	}
@@ -85,8 +77,10 @@ func str2bool(s string) (bool, error) {
 	case "false", "no", "n", "":
 		return false, nil
 	default:
-		// 尝试解析为数字
 		if num, err := strconv.ParseFloat(s, 64); err == nil {
+			if math.IsNaN(num) || math.IsInf(num, 0) {
+				return false, ErrInvalidBoolString
+			}
 			return num > 0, nil
 		}
 		return false, ErrInvalidBoolString
@@ -94,6 +88,31 @@ func str2bool(s string) (bool, error) {
 }
 
 // num2bool 将数字转换为布尔值
-func num2bool[T number](num T) (bool, error) {
-	return num > 0, nil
+func num2bool(v interface{}) bool {
+	switch n := v.(type) {
+	case int:
+		return n > 0
+	case int8:
+		return n > 0
+	case int16:
+		return n > 0
+	case int32:
+		return n > 0
+	case int64:
+		return n > 0
+	case uint:
+		return n > 0
+	case uint8:
+		return n > 0
+	case uint16:
+		return n > 0
+	case uint32:
+		return n > 0
+	case uint64:
+		return n > 0
+	case uintptr:
+		return n > 0
+	default:
+		return false
+	}
 }

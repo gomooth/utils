@@ -6,16 +6,57 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestHash(t *testing.T) {
-	hasher := NewHasher()
-	assert.Equal(t, hasher.hash("123456"), "313233343536da39a3ee5e6b4b0d3255bfef95601890afd80709")
+func TestSum(t *testing.T) {
+	pwd, err := Sum("123456")
+	assert.NoError(t, err)
+	assert.True(t, Check("123456", pwd))
+	assert.False(t, Check("2222", pwd))
+}
 
-	pwd, err := hasher.Sum("123456")
-	if nil != err {
-		t.Error(err)
-		return
+func TestSum_Empty(t *testing.T) {
+	_, err := Sum("")
+	assert.Error(t, err)
+
+	_, err = Sum("   ")
+	assert.Error(t, err)
+}
+
+func TestCheck_Empty(t *testing.T) {
+	pwd, _ := Sum("123456")
+	assert.False(t, Check("", pwd))
+	assert.False(t, Check("   ", pwd))
+}
+
+func TestSum_TooLong(t *testing.T) {
+	longPwd := string(make([]byte, 73))
+	for i := range longPwd {
+		longPwd = longPwd[:i] + "a" + longPwd[i+1:]
 	}
-	//t.Logf("pwd: %s\n", pwd)
-	assert.True(t, hasher.Check("123456", pwd))
-	assert.False(t, hasher.Check("2222", pwd))
+	_, err := Sum(longPwd)
+	assert.ErrorIs(t, err, ErrPasswordTooLong)
+}
+
+func TestCheckWithError(t *testing.T) {
+	pwd, err := Sum("123456")
+	assert.NoError(t, err)
+
+	// 匹配
+	ok, err := CheckWithError("123456", pwd)
+	assert.True(t, ok)
+	assert.NoError(t, err)
+
+	// 不匹配
+	ok, err = CheckWithError("wrong", pwd)
+	assert.False(t, ok)
+	assert.NoError(t, err)
+
+	// 空密码
+	ok, err = CheckWithError("", pwd)
+	assert.False(t, ok)
+	assert.NoError(t, err)
+
+	// 哈希格式损坏
+	ok, err = CheckWithError("123456", "invalid-hash")
+	assert.False(t, ok)
+	assert.Error(t, err)
 }

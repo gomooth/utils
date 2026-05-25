@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha1"
 	"encoding/base64"
+	"fmt"
 	"io"
 	"os"
 )
@@ -14,8 +15,10 @@ const (
 )
 
 func blockCount(fsize int64) int {
-
-	return int((fsize + (blockSize - 1)) >> blockBits)
+	if fsize <= 0 {
+		return 0
+	}
+	return int((uint64(fsize) + uint64(blockSize-1)) >> blockBits)
 }
 
 func calSha1(b []byte, r io.Reader) ([]byte, error) {
@@ -30,6 +33,9 @@ func calSha1(b []byte, r io.Reader) ([]byte, error) {
 
 // QiNiuHash 获得内容的 hash
 func QiNiuHash(f io.Reader, fsize int64) (etag string, err error) {
+	if f == nil {
+		return "", fmt.Errorf("reader is nil")
+	}
 	blockCnt := blockCount(fsize)
 	sha1Buf := make([]byte, 0, 21)
 
@@ -49,9 +55,12 @@ func QiNiuHash(f io.Reader, fsize int64) (etag string, err error) {
 				return
 			}
 		}
-		sha1Buf, _ = calSha1(sha1Buf, bytes.NewReader(sha1BlockBuf))
+		sha1Buf, err = calSha1(sha1Buf, bytes.NewReader(sha1BlockBuf))
+		if err != nil {
+			return
+		}
 	}
-	etag = base64.URLEncoding.EncodeToString(sha1Buf)
+	etag = base64.RawURLEncoding.EncodeToString(sha1Buf)
 	return
 }
 

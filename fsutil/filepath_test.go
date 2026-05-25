@@ -2,7 +2,6 @@ package fsutil
 
 import (
 	"io/fs"
-	"log"
 	"os"
 	"path"
 	"strings"
@@ -32,7 +31,7 @@ func _makeFileTree() {
 		}
 
 		if _, err := os.Create(s); nil != err {
-			log.Fatalln(err)
+			panic(err)
 		}
 	}
 }
@@ -43,15 +42,34 @@ func _clear() {
 }
 
 func TestExist(t *testing.T) {
-	assert.True(t, Exist("filepath.go"))
-	assert.False(t, Exist("filepath.go.no-exist"))
-	assert.False(t, Exist("../maker"))
+	dir := t.TempDir()
+	file := dir + "/test.txt"
+	_ = os.WriteFile(file, []byte("hello"), 0666)
+
+	assert.True(t, Exist(file))
+	assert.False(t, Exist(file+".no-exist"))
+	assert.False(t, Exist(dir))
 }
 
 func TestPathExist(t *testing.T) {
-	assert.True(t, PathExist("../maker"))
-	assert.False(t, PathExist("../no-exist"))
-	assert.False(t, PathExist("../maker/trans_no.go"))
+	dir := t.TempDir()
+	assert.True(t, PathExist(dir))
+	assert.False(t, PathExist(dir+"/no-exist"))
+
+	// 已有文件不应被判为目录
+	file := dir + "/test.txt"
+	_ = os.WriteFile(file, []byte("test"), 0666)
+	assert.False(t, PathExist(file))
+}
+
+func TestIsDir(t *testing.T) {
+	dir := t.TempDir()
+	assert.True(t, IsDir(dir))
+	assert.False(t, IsDir(dir+"/no-exist"))
+
+	file := dir + "/test.txt"
+	_ = os.WriteFile(file, []byte("test"), 0666)
+	assert.False(t, IsDir(file))
 }
 
 func TestClear(t *testing.T) {
@@ -81,6 +99,39 @@ func TestCopy(t *testing.T) {
 	_clear()
 }
 
+func TestCopyFile_Overwrite(t *testing.T) {
+	dir := t.TempDir()
+	src := dir + "/src.txt"
+	dst := dir + "/dst.txt"
+	_ = os.WriteFile(src, []byte("hello"), 0666)
+	_ = os.WriteFile(dst, []byte("old"), 0666)
+
+	// overwrite=false 且目标已存在，应返回错误
+	_, err := CopyFile(src, dst, false)
+	assert.NotNil(t, err)
+
+	// overwrite=true 且目标已存在，应成功覆盖
+	_, err = CopyFile(src, dst, true)
+	assert.Nil(t, err)
+
+	data, _ := os.ReadFile(dst)
+	assert.Equal(t, "hello", string(data))
+}
+
+func TestCopyFile_Permissions(t *testing.T) {
+	dir := t.TempDir()
+	src := dir + "/src.txt"
+	dst := dir + "/dst.txt"
+	_ = os.WriteFile(src, []byte("hello"), 0755)
+
+	_, err := CopyFile(src, dst, true)
+	assert.Nil(t, err)
+
+	srcInfo, _ := os.Stat(src)
+	dstInfo, _ := os.Stat(dst)
+	assert.Equal(t, srcInfo.Mode(), dstInfo.Mode())
+}
+
 func TestCopyPath(t *testing.T) {
 	_makeFileTree()
 
@@ -93,4 +144,21 @@ func TestCopyPath(t *testing.T) {
 	}
 
 	_clear()
+}
+
+func TestCopyPath_SameDir(t *testing.T) {
+	dir := t.TempDir()
+	err := CopyPath(dir, dir)
+	assert.NotNil(t, err)
+}
+
+func TestCopyPath_DstIsFile(t *testing.T) {
+	dir := t.TempDir()
+	src := dir + "/src"
+	dst := dir + "/dst"
+	_ = os.MkdirAll(src, 0755)
+	_ = os.WriteFile(dst, []byte("not a dir"), 0666)
+
+	err := CopyPath(src, dst)
+	assert.NotNil(t, err)
 }

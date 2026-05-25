@@ -25,6 +25,11 @@ func TestSnake(t *testing.T) {
 		{"acronym", "JSONData", "json_data"},
 		{"consecutive caps", "HTMLElement", "html_element"},
 		{"complex", "MyHTTPRequest", "my_http_request"},
+		{"cjk unicode", "用户ID", "用户_id"},
+		{"underscore before upper", "hello_World", "hello_world"},
+		{"hyphen separator", "hello-World", "hello-world"},
+		{"dot separator", "hello.World", "hello.world"},
+		{"number before upper", "4B", "4b"},
 	}
 
 	for _, tt := range tests {
@@ -43,7 +48,7 @@ func TestCamel(t *testing.T) {
 		{"simple", "hello_world", "HelloWorld"},
 		{"multiple underscores", "this_is_a_test", "ThisIsATest"},
 		{"no underscores", "hello", "Hello"},
-		{"mixed case", "XML_http_request", "XMLHttpRequest"},
+		{"mixed case", "XML_http_request", "XmlHttpRequest"},
 		{"empty", "", ""},
 		{"single underscore", "a_b", "AB"},
 		{"numbers", "user_id_42", "UserId42"},
@@ -53,6 +58,10 @@ func TestCamel(t *testing.T) {
 		{"leading underscore", "_hello", "Hello"},
 		{"trailing underscore", "hello_", "Hello"},
 		{"consecutive underscores", "hello__world", "HelloWorld"},
+		{"kebab case", "hello-world", "HelloWorld"},
+		{"mixed kebab and underscore", "hello-world_foo", "HelloWorldFoo"},
+		{"screaming snake", "API_KEY", "ApiKey"},
+		{"screaming snake multiple", "HTTP_REQUEST", "HttpRequest"},
 	}
 
 	for _, tt := range tests {

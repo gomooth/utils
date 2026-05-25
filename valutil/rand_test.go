@@ -1,6 +1,7 @@
 package valutil_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/gomooth/utils/valutil"
@@ -46,6 +47,22 @@ func TestRandom(t *testing.T) {
 
 		assert.Equal(t, 10, valutil.Rand(10, 5))
 	})
+
+	// NaN/Inf 输入应返回零值
+	t.Run("NaN/Inf returns zero", func(t *testing.T) {
+		// NaN 作为 min 或 max
+		assert.Equal(t, 0.0, valutil.Rand(1.0, math.NaN()))
+		assert.Equal(t, 0.0, valutil.Rand(math.NaN(), 1.0))
+		assert.Equal(t, 0.0, valutil.Rand(math.NaN(), math.NaN()))
+
+		// Inf 作为 min 或 max
+		assert.Equal(t, 0.0, valutil.Rand(math.Inf(1), 1.0))
+		assert.Equal(t, 0.0, valutil.Rand(1.0, math.Inf(1)))
+		assert.Equal(t, 0.0, valutil.Rand(math.Inf(-1), 1.0))
+
+		// float32 NaN
+		assert.Equal(t, float32(0.0), valutil.Rand(float32(1.0), float32(math.NaN())))
+	})
 }
 
 func TestSecureRandom(t *testing.T) {
@@ -81,6 +98,27 @@ func TestSecureRandom(t *testing.T) {
 		// 无效范围测试
 		_, err := valutil.SecureRand(10, 5)
 		assert.Error(t, err)
+
+		// NaN 输入测试
+		_, err = valutil.SecureRand(math.NaN(), 1.0)
+		assert.Error(t, err)
+
+		_, err = valutil.SecureRand(0.0, math.NaN())
+		assert.Error(t, err)
+
+		// Inf 输入测试
+		_, err = valutil.SecureRand(math.Inf(1), 1.0)
+		assert.Error(t, err)
+
+		_, err = valutil.SecureRand(0.0, math.Inf(1))
+		assert.Error(t, err)
+
+		_, err = valutil.SecureRand(math.Inf(-1), 1.0)
+		assert.Error(t, err)
+
+		// float32 NaN
+		_, err = valutil.SecureRand(float32(math.NaN()), float32(1.0))
+		assert.Error(t, err)
 	})
 }
 
@@ -95,6 +133,8 @@ func TestRandString(t *testing.T) {
 		assert.Len(t, valutil.RandAlphanum(0), 0)
 		assert.Len(t, valutil.RandAlphanum(1), 1)
 		assert.Len(t, valutil.RandAlphanum(100), 100)
+		assert.Len(t, valutil.RandAlphanum(-1), 0)
+		assert.Len(t, valutil.RandSafeAlphanum(-1), 0)
 	})
 }
 

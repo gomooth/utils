@@ -26,3 +26,8 @@ go.work.sum
 .env
 
 .idea/
+
+.claude/*.local.json
+.claude/docs
+.superpowers
+docs/superpowers

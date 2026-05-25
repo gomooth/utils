@@ -2,6 +2,7 @@ package valutil
 
 import (
 	"testing"
+	"unsafe"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -57,6 +58,16 @@ func TestIsNil(t *testing.T) {
 		{"pointer to nil pointer", func() any {
 			var nilPtr *int
 			return &nilPtr
+		}(), false},
+
+		// unsafe pointer
+		{"nil unsafe pointer", func() any {
+			var p unsafe.Pointer
+			return p
+		}(), true},
+		{"non-nil unsafe pointer", func() any {
+			var x int
+			return unsafe.Pointer(&x)
 		}(), false},
 	}
 

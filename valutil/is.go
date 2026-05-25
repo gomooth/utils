@@ -2,7 +2,6 @@ package valutil
 
 import (
 	"reflect"
-	"unsafe"
 )
 
 // IsNil 检查值是否为nil或指向nil
@@ -16,7 +15,7 @@ func IsNil[T any](v T) bool {
 		reflect.Chan, reflect.Func, reflect.Interface:
 		return val.IsNil()
 	case reflect.UnsafePointer:
-		return unsafe.Pointer(&v) == nil
+		return val.Pointer() == 0
 	default:
 		return false
 	}

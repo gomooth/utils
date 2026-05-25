@@ -46,7 +46,7 @@ func TestShuffle(t *testing.T) {
 
 	t.Run("struct slice", func(t *testing.T) {
 		type point struct{ x, y int }
-		original := []point{{1, 2}, {3, 4}, {5, 6}}
+		original := []point{{1, 2}, {3, 4}, {5, 6}, {7, 8}, {9, 10}, {11, 12}, {13, 14}, {15, 16}}
 		copied := make([]point, len(original))
 		copy(copied, original)
 
